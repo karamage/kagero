@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How Kagero Works — Swift &amp; Metal Spectral Architecture</title>
+  <meta name="description" content="Inside Kagero: runtime Metal shaders without Xcode, GPU-fitted Jakob &amp; Hanika spectra, Owen-scrambled Sobol sampling, clouds, and Rousselle denoising.">
+  <meta name="author" content="karamage">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#0B0B0C">
+
+  <link rel="canonical" href="https://karamage.github.io/kagero/architecture/">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="manifest" href="../manifest.webmanifest">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Kagero 陽炎">
+  <meta property="og:url" content="https://karamage.github.io/kagero/architecture/">
+  <meta property="og:title" content="How Kagero Works — Spectral Path Tracing Architecture in Swift &amp; Metal">
+  <meta property="og:description" content="Runtime Metal shaders without Xcode, hero-wavelength spectral transport, Owen-scrambled Sobol sampling, layered BSDFs, eroded landscapes, and dual-buffer denoising.">
+  <meta property="og:image" content="https://karamage.github.io/kagero/images/og-kagero.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How Kagero Works — Swift &amp; Metal Spectral Path Tracer">
+  <meta name="twitter:description" content="Technical architecture of Kagero: zero-toolchain Metal shaders, hero wavelengths, Sobol sampling, volumetric clouds, and denoising.">
+  <meta name="twitter:image" content="https://karamage.github.io/kagero/images/og-kagero.jpg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "headline": "How Kagero Works — Spectral Path Tracing Architecture in Swift and Metal",
+        "description": "Architecture notes for Kagero: runtime Metal shader compilation without Xcode, GPU-fitted Jakob & Hanika spectral upsampling, Owen-scrambled Sobol sampling, volumetric clouds, and Rousselle denoising.",
+        "url": "https://karamage.github.io/kagero/architecture/",
+        "author": {
+          "@type": "Person",
+          "name": "karamage",
+          "url": "https://github.com/karamage"
+        },
+        "image": "https://karamage.github.io/kagero/images/og-kagero.jpg",
+        "proficiencyLevel": "Expert",
+        "dependencies": "macOS 14+, Apple Silicon, Swift 5.9+, Metal"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Kagero",
+            "item": "https://karamage.github.io/kagero/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Architecture",
+            "item": "https://karamage.github.io/kagero/architecture/"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="../" aria-label="Kagero home">
+        <span class="brand-latin">Kagero</span>
+        <span class="brand-kanji" lang="ja">陽炎</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../#plates">Plates</a>
+        <a href="../#optics">Optics</a>
+        <a href="../#usage">Use</a>
+        <a href="../#verification">Verification</a>
+        <a href="./" aria-current="page">Architecture</a>
+        <a class="nav-lang" href="../ja/" lang="ja" hreflang="ja">日本語</a>
+        <a class="nav-gh" href="https://github.com/karamage/kagero" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+    <div class="spectrum-rule" aria-hidden="true"></div>
+  </header>
+
+  <main id="main" class="article-shell">
+    <div class="wrap">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="../">Kagero</a>
+        <span aria-hidden="true">/</span>
+        <span>Architecture</span>
+      </nav>
+
+      <div class="article-layout">
+        <aside class="article-toc" aria-label="Table of contents">
+          <p class="article-toc-title">Contents</p>
+          <ol>
+            <li><a href="#pipeline">01 · From scene to pixels</a></li>
+            <li><a href="#shaders">02 · Shaders without a toolchain</a></li>
+            <li><a href="#spectral">03 · Spectral rendering</a></li>
+            <li><a href="#sampling">04 · Sampling</a></li>
+            <li><a href="#surfaces">05 · Surfaces</a></li>
+            <li><a href="#landscapes">06 · Landscapes</a></li>
+            <li><a href="#denoising">07 · Denoising</a></li>
+            <li><a href="#extending">08 · Adding things</a></li>
+          </ol>
+        </aside>
+
+        <article class="article-body">
+          <p class="eyebrow">Technical Monograph · Sources/Kagero</p>
+          <h1>How Kagero works</h1>
+          <p>
+            Kagero is a self-contained spectral path tracer targeting Apple Silicon GPUs through Metal hardware ray tracing. This note describes the pipeline from Swift scene declarations to denoised pixels.
+          </p>
+
+          <h2 id="pipeline">From scene to pixels</h2>
+          <ol>
+            <li><code>Scene</code> is a plain Swift description: meshes, materials, a camera, and an environment.</li>
+            <li><code>GPUScene</code> flattens it into shared vertex and index pools, one Metal acceleration structure per unique mesh, one instance structure on top, and alias tables for sampling lights.</li>
+            <li><code>Renderer</code> dispatches the <code>pathTrace</code> kernel in bands sized to take about a tenth of a second, so long renders do not freeze the desktop. If macOS aborts a band anyway because the GPU is busy, it is traced again; each pixel counts its own samples, so a repeated band cannot bias the image.</li>
+            <li><code>Film</code> accumulates even and odd samples separately, denoises, and develops the image.</li>
+          </ol>
+
+          <h2 id="shaders">Shaders without a toolchain</h2>
+          <p>
+            <code>Sources/Kagero/Shaders</code> is copied into the bundle as text. At start-up <code>ShaderLibrary</code> concatenates the files in name order and compiles them, so building needs neither Xcode nor the Metal compiler. The same source gets one <code>static_assert</code> per struct shared with Swift, generated from <code>MemoryLayout</code>, so a layout mismatch stops the program instead of corrupting the picture.
+          </p>
+          <p>
+            Function constants describe which features a scene uses (glass, fog, subsurface, patterns, cut-outs). Unused branches are compiled out.
+          </p>
+
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th scope="col">Shader file</th>
+                <th scope="col">Contents</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="scene-col">00_Common</td><td>Shared structs, frames, ray offsets</td></tr>
+              <tr><td class="scene-col">01_Sampling</td><td>Sobol&prime; points, warps, alias tables</td></tr>
+              <tr><td class="scene-col">02_Spectrum</td><td>Wavelengths, RGB to spectrum, spectrum to RGB</td></tr>
+              <tr><td class="scene-col">03_Microfacet, 04_BSDF</td><td>Fresnel, GGX, the layered surface model</td></tr>
+              <tr><td class="scene-col">05_Patterns</td><td>Procedural marble, wood, concrete, tiles</td></tr>
+              <tr><td class="scene-col">06_Scene</td><td>Intersection, material evaluation, light sampling</td></tr>
+              <tr><td class="scene-col">06_Weather</td><td>Volumetric clouds and aerial perspective</td></tr>
+              <tr><td class="scene-col">07_PathTracer</td><td>The path-tracing integrator</td></tr>
+              <tr><td class="scene-col">08_Precompute</td><td>Spectral fit, albedo tables, atmosphere</td></tr>
+              <tr><td class="scene-col">09_Post</td><td>Denoiser, glare, tone mapping</td></tr>
+            </tbody>
+          </table>
+
+          <h2 id="spectral">Spectral rendering</h2>
+          <p>
+            A path carries four wavelengths, spaced evenly through the distribution of visual sensitivity. When it refracts through a dispersive medium the four would take different directions, so three are dropped and the first continues with four times the weight.
+          </p>
+          <p>
+            RGB inputs become smooth spectra through the sigmoid polynomials of Jakob and Hanika. Their coefficient table is usually shipped as data; here a Newton solver with an analytic Jacobian fits all 98,304 entries on the GPU in a few milliseconds. The observer curves, the D65 white and the XYZ matrix are derived from the same fit, so white stays exactly white.
+          </p>
+
+          <h2 id="sampling">Sampling</h2>
+          <p>
+            Each random decision draws from its own Owen-scrambled Sobol&prime; pair. The second Sobol&prime; dimension normally needs a 32-step loop. Its generator matrix is Pascal's triangle modulo 2, which is a superset XOR over the bits of the index, and that takes five shift-and-mask steps.
+          </p>
+          <p>
+            Even and odd samples use independent sequences. Their difference is an honest noise estimate, which the denoiser relies on.
+          </p>
+
+          <h2 id="surfaces">Surfaces</h2>
+          <p>
+            <code>prepareBSDF</code> computes how much energy each layer reflects for the current view direction, using a table of directional albedos. Lower layers receive the remainder, which keeps a white surface white at any roughness. The same numbers set the probabilities of sampling each lobe.
+          </p>
+          <p>
+            Solids of glass or liquid may overlap. Each path keeps a small stack of the media it is inside, and the one with the highest <code>mediumPriority</code> decides which interfaces exist. That is why the whisky mesh can poke slightly into the tumbler and still render without an air gap.
+          </p>
+
+          <h2 id="landscapes">Landscapes</h2>
+          <p>
+            <strong>Clouds.</strong> A tiling weather map, a height profile and Worley noise define the density. A camera ray walks through it and stops at a random optical depth, so one sample shades one point. A volume of optical depths towards the sun, built once, supplies distant self-shadowing and the shadows on the ground. Rays other than camera rays and sharp reflections see the clouds baked into the environment map. That keeps light sampling exact: the map that is sampled is the map that is hit.
+          </p>
+          <p>
+            <strong>Air.</strong> An infinitely long column of air has the colour of the horizon, so haze blends towards that colour by its spectral transmittance and distant land meets the sky without a seam. One shadow ray at a random depth darkens the part of the haze that mountains or clouds keep from the sun.
+          </p>
+          <p>
+            <strong>Terrain.</strong> <code>Heightfield.eroded</code> alternates uplift with river incision, solved implicitly from the outlets upwards, on grids from 128 samples a side to the final resolution.
+          </p>
+          <p>
+            <strong>Leaves.</strong> Cut-outs are resolved inside a single traversal with an intersection query. Each candidate is kept with a probability equal to its opacity. Instance masks let shadow rays test solid geometry first.
+          </p>
+          <p>
+            <strong>Water.</strong> Light sampling looks straight through surfaces marked <code>clearShadows</code>. Paths that leave the water by refraction keep the sampling weight of the vertex below, converted to the unrefracted direction, so the two strategies still sum to one. The white-bed furnace test checks this.
+          </p>
+
+          <h2 id="denoising">Denoising</h2>
+          <p>
+            A joint non-local-means filter compares 5×5 patches in a 15×15 window, guided by albedo, normals and depth. Each half of the samples is filtered with weights measured on the other half (Rousselle et al. 2012). Colour is divided by albedo first, so textures stay sharp.
+          </p>
+
+          <h2 id="extending">Adding things</h2>
+          <ul>
+            <li><strong>A material parameter</strong>: add it to <code>Material</code>, pack it in <code>GPUScene.convert</code>, mirror it in <code>MaterialData</code>, use it in <code>04_BSDF.metal</code>, and add a furnace test.</li>
+            <li><strong>A gallery scene</strong>: append a <code>GalleryScene</code> in <code>Sources/KageroGallery</code>. The CLI, viewer and benchmark pick it up automatically.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p class="mono">Kagero 陽炎 · MIT License · Swift &amp; Metal on Apple Silicon</p>
+      <div class="footer-links">
+        <a href="../">Gallery &amp; Overview</a>
+        <a href="https://github.com/karamage/kagero/blob/main/docs/ARCHITECTURE.md" rel="noopener">Markdown source</a>
+        <a href="https://github.com/karamage/kagero" rel="noopener">GitHub</a>
+        <a href="../ja/" lang="ja" hreflang="ja">日本語版</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

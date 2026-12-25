@@ -5,9 +5,9 @@
 **A spectral path tracer for Apple GPUs, written in Swift and Metal.**<br>
 No dependencies. No Xcode. `swift run` and look at light.
 
-[日本語](README.ja.md) · [How it works](docs/ARCHITECTURE.md)
+[Website & Gallery](https://karamage.github.io/kagero/) · [日本語](README.ja.md) · [How it works](docs/ARCHITECTURE.md)
 
-![A mountain stream in morning light](docs/images/river.jpg)
+![Mountain stream in morning light with clear water, mossy boulders and ferns rendered in Kagero](docs/images/river.jpg)
 
 </div>
 
@@ -17,12 +17,12 @@ of what the atmosphere removes from it.
 
 | | |
 |:--:|:--:|
-| ![Alps](docs/images/alps.jpg) `alps` | ![Meadow](docs/images/meadow.jpg) `meadow` |
-| ![Villa](docs/images/villa.jpg) `villa` | ![Cloister](docs/images/cloister.jpg) `cloister` |
-| ![Still life](docs/images/still-life.jpg) `still-life` | ![Chess](docs/images/chess.jpg) `chess` |
-| ![Bust](docs/images/bust.jpg) `bust` | ![Whisky](docs/images/whisky.jpg) `whisky` — no assets, all code |
-| ![Ocean](docs/images/ocean.jpg) `ocean` — no assets, all code | ![Clouds](docs/images/clouds.jpg) `clouds` — no assets, all code |
-| ![Interior](docs/images/interior.jpg) `interior` | ![Diamonds](docs/images/diamonds.jpg) `diamonds` — no assets, all code |
+| ![Alps: eroded peaks, 65,000 trees, volumetric clouds and aerial haze rendered in Kagero](docs/images/alps.jpg) `alps` | ![Meadow: poppies and daisies backlit by evening sun rendered in Kagero](docs/images/meadow.jpg) `meadow` |
+| ![Villa: modern concrete and glass house at dusk with pool rendered in Kagero](docs/images/villa.jpg) `villa` | ![Cloister: sunlight through a vaulted stone arcade rendered in Kagero](docs/images/cloister.jpg) `cloister` |
+| ![Still life: fruit, brass goblet and wine glass in window light rendered in Kagero](docs/images/still-life.jpg) `still-life` | ![Chess: marble chess set with macro depth of field and nine-blade bokeh rendered in Kagero](docs/images/chess.jpg) `chess` |
+| ![Bust: marble bust with random-walk subsurface scattering rendered in Kagero](docs/images/bust.jpg) `bust` | ![Whisky: cut glass tumbler, ice and whisky with nested dielectrics rendered from code](docs/images/whisky.jpg) `whisky` — no assets, all code |
+| ![Ocean: open sea at sunset with 2.6 million triangles and spectral sky rendered from code](docs/images/ocean.jpg) `ocean` — no assets, all code | ![Clouds: volumetric fair-weather cumulus over a plain rendered from code](docs/images/clouds.jpg) `clouds` — no assets, all code |
+| ![Interior: morning sunlight through a dusty room with volumetric fog rendered in Kagero](docs/images/interior.jpg) `interior` | ![Diamonds: brilliant-cut diamonds with real spectral dispersion rendered from code](docs/images/diamonds.jpg) `diamonds` — no assets, all code |
 
 Every picture here was rendered by `kagero render <scene> -d` with more samples, on an M1 with 8 GPU cores. Nothing was retouched.
 

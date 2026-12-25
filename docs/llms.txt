@@ -1,0 +1,34 @@
+# Kagero (陽炎)
+
+> A spectral path tracer for Apple GPUs, written in Swift and Metal. No external dependencies, no Xcode required.
+
+- Website (EN): https://karamage.github.io/kagero/
+- Website (JA): https://karamage.github.io/kagero/ja/
+- Architecture: https://karamage.github.io/kagero/architecture/
+- GitHub Repository: https://github.com/karamage/kagero
+- License: MIT
+- Platform: macOS 14+ on Apple Silicon (M1 / M2 / M3 / M4), Swift 5.9+, Metal hardware ray tracing
+
+## Overview
+
+Kagero traces four hero wavelengths per path (360–830 nm) rather than RGB triplets. Refractive indices vary by wavelength for glass and diamond dispersion, measured complex refractive indices produce true metal reflectance (gold, silver, copper, aluminium), and a spectral sky computes Rayleigh, Mie, ozone, and multiple scattering.
+
+Metal shaders live in `Sources/Kagero/Shaders` and are concatenated and compiled at runtime by `ShaderLibrary`, so building requires only the macOS Command Line Tools (`swift run`)—no Xcode and no external packages.
+
+## Products
+
+- `Kagero` (Swift library): declarative `Scene` DSL, procedural meshes, heightfield erosion, materials, camera, and GPU `Renderer`.
+- `kagero` (CLI): renders built-in scenes or glTF/GLB, OBJ, USD(Z), PLY, and STL files to PNG (8/16-bit), JPEG, TIFF, or EXR.
+- `KageroViewer` (interactive macOS app): real-time progressive path tracing with orbit/pan/dolly, click-to-focus, and drag-and-drop model loading.
+
+## Key Technical Capabilities
+
+- Light transport: hero-wavelength spectral path tracing (Wilkie et al. 2014), Jakob & Hanika spectral upsampling fitted on GPU at startup, next-event estimation with MIS, Owen-scrambled Sobol' sampling, nested dielectrics with medium priorities, Beer–Lambert absorption, fog, random-walk subsurface scattering.
+- Materials: anisotropic GGX with multiple-scattering energy compensation, measured metals, Abbe dispersion, thin-film interference, clear coat, sheen, energy-preserving Oren–Nayar (EON), procedural marble/wood/concrete/tiles.
+- Outdoors: volumetric cumulus and cirrus clouds, spectral aerial perspective with terrain/cloud shadows, hydraulic river erosion (`Heightfield.eroded`), translucent foliage, clear water with sunlit beds, tens of billions of instanced triangles.
+- Post-processing: Rousselle et al. (2012) dual-buffer joint non-local-means denoiser guided by albedo, normals, and depth; thin-lens polygonal aperture, cat's-eye and anamorphic bokeh; AgX, ACES, and Khronos Neutral tone mapping.
+
+## Verification & Performance
+
+- Physics tests compare renders against analytical solutions (white furnace tests within 1–4%, Beer–Lambert law, lens radiance, horizon transmittance, RGB→spectrum→RGB round-trip).
+- Apple M1 (8 GPU cores, 1280×720, full depth): 25.1M paths/s (`clouds`), 17.7M paths/s (`ocean`), 7.3M paths/s (`cornell`), 4.2M paths/s (`diamonds`), 3.4M paths/s (`whisky`), 2.1M paths/s (`materials`).

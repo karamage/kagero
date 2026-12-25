@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kagero 陽炎 — Swift &amp; Metal スペクトラル・パストレーサー</title>
+  <meta name="description" content="外部依存なし・Xcode不要で動くApple Silicon向けスペクトラル・パストレーサー。SwiftとMetalで波長分散・実測金属・体積雲・河川浸食地形・デノイザを物理計算。">
+  <meta name="author" content="karamage">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#0B0B0C">
+
+  <link rel="canonical" href="https://karamage.github.io/kagero/ja/">
+  <link rel="alternate" hreflang="en" href="https://karamage.github.io/kagero/">
+  <link rel="alternate" hreflang="ja" href="https://karamage.github.io/kagero/ja/">
+  <link rel="alternate" hreflang="x-default" href="https://karamage.github.io/kagero/">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="manifest" href="../manifest.webmanifest">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Kagero 陽炎">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:url" content="https://karamage.github.io/kagero/ja/">
+  <meta property="og:title" content="Kagero 陽炎 — Swift と Metal で書いた Apple GPU 向けスペクトラル・パストレーサー">
+  <meta property="og:description" content="RGB ではなく光の波長（360〜830 nm）を追跡する物理ベース・レンダラー。外部依存なし、Xcode 不要、swift run だけで動きます。">
+  <meta property="og:image" content="https://karamage.github.io/kagero/images/og-kagero.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Kagero が Apple M1 GPU でレンダリングした朝の渓流">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Kagero 陽炎 — Swift &amp; Metal スペクトラル・パストレーサー">
+  <meta name="twitter:description" content="外部依存なし・Xcode 不要。Apple Silicon 上で分散・実測金属・体積雲・川による浸食地形を物理計算するパストレーサー。">
+  <meta name="twitter:image" content="https://karamage.github.io/kagero/images/og-kagero.jpg">
+  <meta name="twitter:image:alt" content="Kagero が出力した無加工の朝の渓流レンダリング画像">
+
+  <link rel="preload" as="image" href="../images/river.jpg" fetchpriority="high">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Shippori+Mincho:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "Kagero 陽炎",
+        "description": "Swift と Metal で書かれた Apple Silicon GPU 向けスペクトラル・パストレーサー。外部依存なし、Xcode 不要。",
+        "url": "https://karamage.github.io/kagero/ja/",
+        "codeRepository": "https://github.com/karamage/kagero",
+        "license": "https://opensource.org/licenses/MIT",
+        "inLanguage": "ja",
+        "programmingLanguage": ["Swift", "Metal"],
+        "runtimePlatform": "macOS 14 以降（Apple Silicon）",
+        "image": "https://karamage.github.io/kagero/images/og-kagero.jpg",
+        "keywords": [
+          "Swift パストレーサー",
+          "Metal レイトレーシング",
+          "スペクトラルレンダリング",
+          "Apple Silicon GPU",
+          "物理ベースレンダリング",
+          "PBR"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Kagero のビルドに Xcode や外部ライブラリは必要ですか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不要です。外部依存はなく、Metal シェーダーはテキストのままバンドルされて起動時にコンパイルされます。macOS 14 以降の Apple Silicon Mac と Command Line Tools だけで swift run できます。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "RGB のパストレーサーとスペクトラル・パストレーサーは何が違いますか？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "RGB の 3 値ではなく、1 本の経路ごとに 360〜830 nm の 4 波長を追跡します。ガラスやダイヤモンドの分散、金や銅の実測屈折率による反射色、大気散乱による夕焼けが物理計算から直接現れます。"
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">本文へスキップ</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./" aria-label="Kagero 日本語トップ">
+        <span class="brand-latin">Kagero</span>
+        <span class="brand-kanji">陽炎</span>
+      </a>
+      <nav class="site-nav" aria-label="メインナビゲーション">
+        <a href="#plates">ギャラリー</a>
+        <a href="#optics">波長計算</a>
+        <a href="#usage">使い方</a>
+        <a href="#verification">検証と性能</a>
+        <a href="../architecture/">内部構造 (EN)</a>
+        <a class="nav-lang" href="../" lang="en" hreflang="en">English</a>
+        <a class="nav-gh" href="https://github.com/karamage/kagero" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+    <div class="spectrum-rule" aria-hidden="true"></div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="wrap">
+        <div class="hero-top">
+          <div>
+            <p class="eyebrow">Swift 5.9 · Metal Ray Tracing · 360–830 nm · MIT</p>
+            <h1 id="hero-heading" class="hero-title">
+              Kagero<span class="kanji-accent">陽炎</span>
+            </h1>
+          </div>
+          <div class="hero-copy">
+            <p class="hero-lead">
+              Swift と Metal で書いた、Apple GPU 向けスペクトラル・パストレーサー。
+              外部依存なし、Xcode 不要。<code>swift run</code> だけで動きます。
+            </p>
+            <div class="command-bar">
+              <code><span class="prompt-sign">$</span>swift run -c release KageroViewer ocean</code>
+              <button class="copy-btn" type="button" data-copy="swift run -c release KageroViewer ocean">コピー</button>
+            </div>
+            <div class="hero-actions">
+              <a class="action-primary" href="https://github.com/karamage/kagero" rel="noopener">GitHub リポジトリ</a>
+              <a class="action-secondary" href="../architecture/">内部構造を読む (EN)</a>
+              <a class="action-secondary" href="#plates">無加工の 13 作品を見る</a>
+            </div>
+          </div>
+        </div>
+
+        <figure class="hero-plate-frame">
+          <div class="hero-plate-stage">
+            <img
+              id="hero-plate-img"
+              src="../images/river.jpg"
+              width="1440"
+              height="900"
+              fetchpriority="high"
+              decoding="async"
+              data-scene="river"
+              alt="朝の渓流：透明な水と川底の石、苔とシダを Apple M1 GPU 上の Kagero でレンダリングした無加工画像"
+            >
+          </div>
+          <figcaption class="hero-plate-meta">
+            <div class="plate-meta-left">
+              <span id="hero-plate-code" class="plate-code">PLATE 01 · river</span>
+              <span id="hero-plate-caption" class="plate-caption-text">朝の渓流：透明な水、苔、シダ</span>
+            </div>
+            <span id="hero-plate-spec">27 mm · f/8 · 7 bounces · Apple M1（8 GPU コア）・無加工</span>
+          </figcaption>
+        </figure>
+
+        <div class="hero-strip" role="group" aria-label="表示するレンダリング画像を切り替え">
+          <button class="strip-item" type="button" aria-pressed="true" data-scene="river" data-src="../images/river.jpg" data-alt="朝の渓流：透明な水と川底の石、苔とシダ" data-code="PLATE 01 · river" data-caption="朝の渓流：透明な水、苔、シダ" data-spec="27 mm · f/8 · 7 bounces · Apple M1（8 GPU コア）・無加工">
+            <img src="../images/river.jpg" width="1440" height="900" alt="" loading="eager">
+            <span><strong>01</strong><em>river</em></span>
+          </button>
+          <button class="strip-item" type="button" aria-pressed="false" data-scene="diamonds" data-src="../images/diamonds.jpg" data-alt="実測アッベ数による分光を持つブリリアントカットのダイヤモンド（コードのみ生成）" data-code="PLATE 02 · diamonds" data-caption="ダイヤモンドの分光（アセットなし・コードのみ）" data-spec="48 mm · f/0.9 · 40 bounces · 屈折率 2.4175 · アッベ数 55.3">
+            <img src="../images/diamonds.jpg" width="1440" height="900" alt="" loading="lazy">
+            <span><strong>02</strong><em>diamonds</em></span>
+          </button>
+          <button class="strip-item" type="button" aria-pressed="false" data-scene="whisky" data-src="../images/whisky.jpg" data-alt="カットグラスと氷とウイスキー：ネストした誘電体（コードのみ生成）" data-code="PLATE 03 · whisky" data-caption="グラス・氷・ウイスキー：ネストした誘電体（コードのみ）" data-spec="62 mm · f/4 · 48 bounces · 媒質優先度スタック">
+            <img src="../images/whisky.jpg" width="1440" height="900" alt="" loading="lazy">
+            <span><strong>03</strong><em>whisky</em></span>
+          </button>
+          <button class="strip-item" type="button" aria-pressed="false" data-scene="alps" data-src="../images/alps.jpg" data-alt="川の浸食で作られた山脈と湖、65,000 本の樹木、体積雲と空気遠近法" data-code="PLATE 04 · alps" data-caption="浸食された山と湖：65,000 本の木、草原、雲、霞" data-spec="26 mm · f/11 · 6 bounces · 地形浸食 + 体積雲">
+            <img src="../images/alps.jpg" width="1440" height="900" alt="" loading="lazy">
+            <span><strong>04</strong><em>alps</em></span>
+          </button>
+          <button class="strip-item" type="button" aria-pressed="false" data-scene="ocean" data-src="../images/ocean.jpg" data-alt="夕焼けの外洋：260万三角形の波メッシュとスペクトラル空（コードのみ生成）" data-code="PLATE 05 · ocean" data-caption="夕暮れの海：260万三角形・スペクトラル空（コードのみ）" data-spec="32 mm · 8 bounces · M1 で 1,770 万パス/秒">
+            <img src="../images/ocean.jpg" width="1440" height="900" alt="" loading="lazy">
+            <span><strong>05</strong><em>ocean</em></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01 / Optics -->
+    <section id="optics" class="section" aria-labelledby="optics-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="section-index">01 / Spectral Transport</span>
+          <div>
+            <h2 id="optics-heading" class="section-title">RGB ではなく、光の波長を追跡する</h2>
+            <p class="section-intro">
+              ガラスが虹を生むのは屈折率が波長で変わるからで、金が黄色いのは実測した複素屈折率の結果です。夕焼けの赤も、大気の散乱と吸収を波長ごとに計算して出しています。
+            </p>
+          </div>
+        </div>
+
+        <div class="optical-bench" aria-label="02_Spectrum.metal の 4 波長サンプリング実演">
+          <div class="bench-controls">
+            <div class="bench-slider-wrap">
+              <label class="bench-label" for="sobol-u">
+                <span>Owen スクランブル Sobol&prime; 乱数 <code>u</code>（<code>02_Spectrum.metal</code> の式）</span>
+                <strong>u = <span id="sobol-u-val">0.18</span></strong>
+              </label>
+              <input id="sobol-u" class="bench-slider" type="range" min="0" max="0.99" step="0.01" value="0.18">
+            </div>
+            <div class="medium-tabs" role="group" aria-label="媒質を選択">
+              <button class="medium-btn" type="button" data-medium="diamond" aria-pressed="true">ダイヤモンド · n=2.4175 · V=55.3</button>
+              <button class="medium-btn" type="button" data-medium="flint" aria-pressed="false">重フリントガラス · n=1.62 · V=30.0</button>
+              <button class="medium-btn" type="button" data-medium="bk7" aria-pressed="false">BK7 クラウンガラス · n=1.5168 · V=64.2</button>
+            </div>
+          </div>
+
+          <div class="spectrum-plot">
+            <div class="spectrum-bar-track" aria-hidden="true">
+              <span class="spectrum-marker is-hero" data-tag="λ₀ 主波長"></span>
+              <span class="spectrum-marker" data-tag="λ₁"></span>
+              <span class="spectrum-marker" data-tag="λ₂"></span>
+              <span class="spectrum-marker" data-tag="λ₃"></span>
+            </div>
+            <div class="spectrum-ticks" aria-hidden="true">
+              <span>360 nm</span>
+              <span>450 nm</span>
+              <span>538 nm</span>
+              <span>650 nm</span>
+              <span>740 nm</span>
+              <span>830 nm</span>
+            </div>
+          </div>
+
+          <div class="wavelength-readout">
+            <div class="wl-cell is-hero">
+              <div class="wl-head"><span class="wl-swatch"></span><span>λ₀ · 主波長（hero）</span></div>
+              <div class="wl-nm">—</div>
+              <div class="wl-ior">—</div>
+            </div>
+            <div class="wl-cell">
+              <div class="wl-head"><span class="wl-swatch"></span><span>λ₁ · +0.25</span></div>
+              <div class="wl-nm">—</div>
+              <div class="wl-ior">—</div>
+            </div>
+            <div class="wl-cell">
+              <div class="wl-head"><span class="wl-swatch"></span><span>λ₂ · +0.50</span></div>
+              <div class="wl-nm">—</div>
+              <div class="wl-ior">—</div>
+            </div>
+            <div class="wl-cell">
+              <div class="wl-head"><span class="wl-swatch"></span><span>λ₃ · +0.75</span></div>
+              <div class="wl-nm">—</div>
+              <div class="wl-ior">—</div>
+            </div>
+          </div>
+
+          <p class="bench-note">
+            1 本の光線経路につき視覚感度に合わせた 4 波長を同時に運びます（Wilkie et al. 2014）。分散するガラス面で屈折すると方向が分かれるため、残り 3 波長を捨てて主波長 <code>λ₀</code> だけを 4 倍の重みで追跡します。RGB 入力は起動時に GPU 上で Jakob &amp; Hanika のシグモイド多項式テーブル（98,304 エントリ）へ数ミリ秒で当てはめています。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 / Plates -->
+    <section id="plates" class="section" aria-labelledby="plates-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="section-index">02 / Contact Sheet</span>
+          <div>
+            <h2 id="plates-heading" class="section-title">無加工のレンダリング 13 点</h2>
+            <p class="section-intro">
+              すべての画像は 8 GPU コアの Apple M1 上で <code>kagero render &lt;scene&gt; -d</code> により出力したもので、レタッチは一切していません。画像をクリックすると拡大表示とコマンドを確認できます。
+            </p>
+          </div>
+        </div>
+
+        <div class="filter-bar" role="group" aria-label="シーンを絞り込む">
+          <button class="filter-tab" type="button" data-filter="all" aria-pressed="true">すべて (13)</button>
+          <button class="filter-tab" type="button" data-filter="code" aria-pressed="false">アセットなし・コードのみ (4)</button>
+          <button class="filter-tab" type="button" data-filter="outdoors" aria-pressed="false">風景・建築 (5)</button>
+          <button class="filter-tab" type="button" data-filter="studio" aria-pressed="false">静物・室内 (4)</button>
+        </div>
+
+        <div class="plate-grid">
+          <figure class="plate-card is-wide" data-tags="outdoors">
+            <button class="plate-trigger" type="button" data-scene="alps" data-num="PLATE 01" data-src="../images/alps.jpg" data-alt="川の浸食で作られた山脈と湖、65,000 本の樹木、体積雲と霞" data-desc="浸食された山と湖：65,000 本の樹木、草原、体積雲、空気遠近法。" data-spec="26 mm · f/11 · 6 bounces · Poly Haven CC0">
+              <img src="../images/alps.jpg" width="1440" height="900" loading="lazy" decoding="async" alt="川の浸食で作られた山脈と湖、65,000 本の樹木、体積雲と霞">
+            </button>
+            <figcaption class="plate-caption">
+              <div class="plate-title-group">
+                <div class="plate-name-row"><span class="plate-num">01</span><span class="plate-slug">alps</span></div>
+                <span class="plate-desc">浸食された山と湖：65,000 本の木、草原、雲、霞</span>
+              </div>
+              <span class="plate-exif">26 mm · f/11 · 6 bounces</span>
+            </figcaption>
+          </figure>
+
+          <figure class="plate-card" data-tags="code">
+            <button class="plate-trigger" type="button" data-scene="whisky" data-num="PLATE 02" data-src="../images/whisky.jpg" data-alt="カットグラスと氷とウイスキー：ネストした誘電体（コードのみ生成）" data-desc="グラス・氷・ウイスキー：媒質の重なりを優先度スタックで解く。外部アセット不要。" data-spec="62 mm · f/4 · 48 bounces · コードのみ">
+              <img src="../images/whisky.jpg" width="1440" height="900" loading="lazy" decoding="async" alt="カットグラスと氷とウイスキー：ネストした誘電体（コードのみ生成）">
+            </button>
+            <figcaption class="plate-caption">
+              <div class="plate-title-group">
+                <div class="plate-name-row"><span class="plate-num">02</span><span class="plate-slug">whisky</span></div>
+                <span class="plate-desc">グラス・氷・ウイスキー（ネストした誘電体）</span>
+              </div>
+              <span class="plate-exif"><span class="code-flag">コードのみ</span> · 62 mm · f/4</span>
+            </figcaption>
+          </figure>
+
+          <figure class="plate-card" data-tags="code">
+            <button class="plate-trigger" type="button" data-scene="diamonds" data-num="PLATE 03" data-src="../images/diamonds.jpg" data-alt="ブリリアントカットのダイヤモンドの分光（コードのみ生成）" data-desc="実測の屈折率（2.4175）とアッベ数（55.3）によるダイヤモンドの分光。外部アセット不要。" data-spec="48 mm · f/0.9 · 40 bounces · コードのみ">
+              <img src="../images/diamonds.jpg" width="1440" height="900" loading="lazy" decoding="async" alt="ブリリアントカットのダイヤモンドの分光（コードのみ生成）">
+            </button>
+            <figcaption class="plate-caption">
+              <div class="plate-title-group">
+                <div class="plate-name-row"><span class="plate-num">03</span><span class="plate-slug">diamonds</span></div>
+                <span class="plate-desc">ブリリアントカットのダイヤモンドの分光</span>
+              </div>
+              <span class="plate-exif"><span class="code-flag">コードのみ</span> · 48 mm · f/0.9</span>
+            </figcaption>
+          </figure>
+
+          <figure class="plate-card" data-tags="code">
+            <button class="plate-trigger" type="button" data-scene="ocean" data-num="PLATE 04" data-src="../images/ocean.jpg" data-alt="夕暮れの外洋：260万三角形の波メッシュとスペクトラル空（コードのみ生成）" data-desc="夕暮れの海：260万三角形の波とスペクトラル大気。外部アセット不要。" data-spec="32 mm · 8 bounces · コードのみ">
+              <img src="../images/ocean.jpg" width="1440" height="900" loading="lazy" decoding="async" alt="夕暮れの外洋：260万三角形の波メッシュとスペクトラル空（コードのみ生成）">
+            </button>
+            <figcaption class="plate-caption">
+              <div class="plate-title-group">
+                <div class="plate-name-row"><span class="plate-num">04</span><span class="plate-slug">ocean</span></div>
+                <span class="plate-desc">夕暮れの海：260万三角形、スペクトラル空</span>
+              </div>
+              <span class="plate-exif"><span class="code-flag">コードのみ</span> · 32 mm · 8 bounces</span>
+            </figcaption>
+          </figure>
+
+          <figure class="plate-card" data-tags="code">
+            <button class="plate-trigger" type="button" data-scene="clouds" data-num="PLATE 05" data-src="../images/clouds.jpg" data-alt="平原に影を落とす晴天の積雲（コードのみ生成）" data-desc="立体密度で太陽光を散乱し地面に影を落とす積雲。外部アセット不要。" data-spec="40 mm · 6 bounces · コードのみ">
+              <img src="../images/clouds.jpg" width="1440" height="900" loading="lazy" decoding="async" alt="平原に影を落とす晴天の積雲（コードのみ生成）">
+            </button>
+            <figcaption class="plate-caption">
+              <div class="plate-title-group">
+                <div class="plate-name-row"><span class="plate-num">05</span><span class="plate-slug">clouds</span></div>
+                <span class="plate-desc">平原の上の積雲（体積雲）</span>
+              </div>
+              <span class="plate-exif"><span class="code-flag">コードのみ</span> · 40 mm · 25.1M paths/s</span>
+            </figcaption>
+          </figure>
+
+          <figure class="plate-card" data-tags="outdoors">
+            <button class="plate-trigger" type="button" data-scene="river" data-num="PLATE 06" data-src="../images/river.jpg" data-alt="朝の渓流：透明な水と川底の石、苔とシダ" data-desc="朝の渓流：水面越しに日差しが届く川底、苔のついた岩とシダ。" data-spec="27 mm · f/8 · 7 bounces · Poly Haven CC0">
+              <img src="../images/river.jpg" width="1440" height="900" loading="lazy" decoding="async" alt="朝の渓流：透明な水と川底の石、苔とシダ">
+            </button>
+            <figcaption class="plate-caption">
+              <div class="plate-title-group">
+                <div class="plate-name-row"><span class="plate-num">06</span><span class="plate-slug">river</span></div>
+                <span class="plate-desc">朝の渓流：透明な水、苔、シダ</span>
+              </div>
+              <span class="plate-exif">27 mm · f/8 · 7 bounces</span>
+            </figcaption>
+          </figure>
+
+          <figure class="plate-card" data-tags="outdoors">
+            <button class="plate-trigger" type="button" data-scene="meadow" data-num="PLATE 07" data-src="../images/meadow.jpg" data-alt="夕日を背にしたポピーとデイジーの草原" data-desc="夕日を透かすポピーとデイジー、湾曲した草の葉と浅い被写界深度。" data-spec="62 mm · f/3.2 · 8 bounces · Poly Haven CC0">
+              <img src="../images/meadow.jpg" width="1440" height="900" loading="lazy" decoding="async" alt="夕日を背にしたポピーとデイジーの草原">
+            </button>
+            <figcaption class="plate-caption">
+              <div class="plate-title-group">
+                <div class="plate-name-row"><span class="plate-num">07</span><span class="plate-slug">meadow</span></div>
+                <span class="plate-desc">夕日を背にしたポピーとデイジーの草原</span>
+              </div>
+              <span class="plate-exif">62 mm · f/3.2 · 8 bounces</span>
+            </figcaption>
+          </figure>
+
+          <figure class="plate-card" data-tags="outdoors">
+            <button class="plate-trigger" type="button" data-scene="villa" data-num="PLATE 08" data-src="../images/villa.jpg" data-alt="夕暮れのプール付きコンクリートとガラスの住宅" data-desc="夕暮れのコンクリート・木・ガラス住宅とプール。" data-spec="25 mm · f/8 · 12 bounces · Poly Haven CC0">
+              <img src="../images/villa.jpg" width="1440" height="900" loading="lazy" decoding="async" alt="夕暮れのプール付きコンクリートとガラスの住宅">
+            </button>
+            <figcaption class="plate-caption">
+              <div class="plate-title-group">
+                <div class="plate-name-row"><span class="plate-num">08</span><span class="plate-slug">villa</span></div>
+                <span class="plate-desc">夕暮れのコンクリートとガラスの住宅とプール</span>
+              </div>
+              <span class="plate-exif">25 mm · f/8 · 12 bounces</span>
+            </figcaption>
+          </figure>
+
+          <figure class="plate-card" data-tags="outdoors">
+            <button class="plate-trigger" type="button" data-scene="cloister" data-num="PLATE 09" data-src="../images/cloister.jpg" data-alt="石造りのアーチ回廊に差し込む太陽光と石畳" data-desc="ヴォールト天井を持つ石造りの回廊に差し込む日差し。" data-spec="24 mm · f/8 · 10 bounces · Poly Haven CC0">
+              <img src="../images/cloister.jpg" width="1440" height="900" loading="lazy" decoding="async" alt="石造りのアーチ回廊に差し込む太陽光と石畳">
+            </button>
+            <figcaption class="plate-caption">
+              <div class="plate-title-group">
+                <div class="plate-name-row"><span class="plate-num">09</span><span class="plate-slug">cloister</span></div>
+                <span class="plate-desc">石造り回廊のアーケードに差す日差し</span>
+              </div>
+              <span class="plate-exif">24 mm · f/8 · 10 bounces</span>
+            </figcaption>
+          </figure>
+
+          <figure class="plate-card" data-tags="studio">
+            <button class="plate-trigger" type="button" data-scene="still-life" data-num="PLATE 10" data-src="../images/still-life.jpg" data-alt="オランダ静物画風の果物、真鍮ゴブレット、ワイングラスと窓光" data-desc="窓からの光に照らされた果物、真鍮の杯、赤ワインの静物画。" data-spec="56 mm · f/4 · 24 bounces · Poly Haven CC0">
+              <img src="../images/still-life.jpg" width="1440" height="900" loading="lazy" decoding="async" alt="オランダ静物画風の果物、真鍮ゴブレット、ワイングラスと窓光">
+            </button>
+            <figcaption class="plate-caption">
+              <div class="plate-title-group">
+                <div class="plate-name-row"><span class="plate-num">10</span><span class="plate-slug">still-life</span></div>
+                <span class="plate-desc">窓光の果物、真鍮、ワイン（静物画）</span>
+              </div>
+              <span class="plate-exif">56 mm · f/4 · 24 bounces</span>
+            </figcaption>
+          </figure>
+
+          <figure class="plate-card" data-tags="studio">
+            <button class="plate-trigger" type="button" data-scene="chess" data-num="PLATE 11" data-src="../images/chess.jpg" data-alt="夕方の室内光と9枚羽根絞りで撮影した大理石のチェス盤" data-desc="夕方の光と 9 枚羽根絞り・口径食ボケで捉えたチェスセット。" data-spec="46 mm · f/4 · 16 bounces · Poly Haven CC0">
+              <img src="../images/chess.jpg" width="1440" height="900" loading="lazy" decoding="async" alt="夕方の室内光と9枚羽根絞りで撮影した大理石のチェス盤">
+            </button>
+            <figcaption class="plate-caption">
+              <div class="plate-title-group">
+                <div class="plate-name-row"><span class="plate-num">11</span><span class="plate-slug">chess</span></div>
+                <span class="plate-desc">チェスセット、マクロ、夕方の光</span>
+              </div>
+              <span class="plate-exif">46 mm · f/4 · 9枚絞り羽根</span>
+            </figcaption>
+          </figure>
+
+          <figure class="plate-card" data-tags="studio">
+            <button class="plate-trigger" type="button" data-scene="bust" data-num="PLATE 12" data-src="../images/bust.jpg" data-alt="ランダムウォーク表面下散乱を適用した大理石の胸像" data-desc="ランダムウォーク表面下散乱（SSS）による大理石の胸像。" data-spec="58 mm · f/2.8 · 16 bounces · Poly Haven CC0">
+              <img src="../images/bust.jpg" width="1440" height="900" loading="lazy" decoding="async" alt="ランダムウォーク表面下散乱を適用した大理石の胸像">
+            </button>
+            <figcaption class="plate-caption">
+              <div class="plate-title-group">
+                <div class="plate-name-row"><span class="plate-num">12</span><span class="plate-slug">bust</span></div>
+                <span class="plate-desc">表面下散乱（SSS）を持つ大理石の胸像</span>
+              </div>
+              <span class="plate-exif">58 mm · f/2.8 · random-walk SSS</span>
+            </figcaption>
+          </figure>
+
+          <figure class="plate-card" data-tags="studio">
+            <button class="plate-trigger" type="button" data-scene="interior" data-num="PLATE 13" data-src="../images/interior.jpg" data-alt="朝日が差し込む埃の舞う室内、ヘリンボーン床とアームチェア" data-desc="埃の舞う部屋に窓から差し込む朝日（室内フォグ＋スペクトラル空）。" data-spec="29 mm · f/8 · 24 bounces · Poly Haven CC0">
+              <img src="../images/interior.jpg" width="1440" height="900" loading="lazy" decoding="async" alt="朝日が差し込む埃の舞う室内、ヘリンボーン床とアームチェア">
+            </button>
+            <figcaption class="plate-caption">
+              <div class="plate-title-group">
+                <div class="plate-name-row"><span class="plate-num">13</span><span class="plate-slug">interior</span></div>
+                <span class="plate-desc">埃の舞う部屋に差す朝日</span>
+              </div>
+              <span class="plate-exif">29 mm · f/8 · 24 bounces</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 / Usage -->
+    <section id="usage" class="section" aria-labelledby="usage-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="section-index">03 / CLI &amp; Swift Library</span>
+          <div>
+            <h2 id="usage-heading" class="section-title">使い方と Swift ライブラリ</h2>
+            <p class="section-intro">
+              macOS 14 以降の Apple Silicon Mac と Command Line Tools（<code>xcode-select --install</code>）だけで動きます。Metal シェーダーは実行時にコンパイルされるため Xcode 本体は不要です。
+            </p>
+          </div>
+        </div>
+
+        <div class="code-grid">
+          <div class="code-panel is-full">
+            <div class="code-panel-head">
+              <span>コマンドライン — 対話ビューア、内蔵シーン、glTF/OBJ/USDZ 読み込み</span>
+              <button class="copy-btn" type="button" data-copy="git clone https://github.com/karamage/kagero.git&#10;cd kagero&#10;swift run -c release KageroViewer ocean&#10;swift run -c release kagero render whisky -d&#10;swift run -c release kagero render model.glb --hdri studio.hdr --fstop 2.8 -n 512 -d">コピー</button>
+            </div>
+            <pre><code>git clone https://github.com/karamage/kagero.git
+cd kagero
+swift run -c release KageroViewer ocean          <span class="tok-cm"># 対話的に見る</span>
+swift run -c release kagero render whisky -d     <span class="tok-cm"># renders/whisky.png に書き出す</span>
+swift run -c release kagero render model.glb --hdri studio.hdr --fstop 2.8 -n 512 -d
+
+<span class="tok-cm"># [assets] 付きシーン用の CC0 素材（Poly Haven）を一度だけ取得</span>
+python3 scripts/fetch_assets.py</code></pre>
+          </div>
+
+          <div class="code-panel">
+            <div class="code-panel-head">
+              <span>Swift ライブラリ — Scene DSL</span>
+              <button class="copy-btn" type="button" data-copy="import Kagero&#10;&#10;let scene = Scene {&#10;    Camera(from: Vec3(0, 1.2, 4), lookingAt: Vec3(0, 0.5, 0), focalLength: 50, fStop: 1.4)&#10;    Environment.sky(Sky(sunElevation: 12, turbidity: 2))&#10;    Object(.plane(width: 20, depth: 20), .matte(.gray(0.4)))&#10;    Object(.sphere(radius: 0.5), .glass(abbe: 35)).position(0, 0.5, 0)&#10;}&#10;&#10;let renderer = try Renderer(settings: RenderSettings(width: 1920, height: 1080))&#10;try renderer.load(scene)&#10;try renderer.render(samples: 512)&#10;try renderer.write(to: URL(fileURLWithPath: &quot;out.png&quot;), denoise: true)">コピー</button>
+            </div>
+            <pre><code><span class="tok-kw">import</span> <span class="tok-ty">Kagero</span>
+
+<span class="tok-kw">let</span> scene = <span class="tok-ty">Scene</span> {
+    <span class="tok-ty">Camera</span>(from: <span class="tok-ty">Vec3</span>(<span class="tok-num">0</span>, <span class="tok-num">1.2</span>, <span class="tok-num">4</span>), lookingAt: <span class="tok-ty">Vec3</span>(<span class="tok-num">0</span>, <span class="tok-num">0.5</span>, <span class="tok-num">0</span>),
+           focalLength: <span class="tok-num">50</span>, fStop: <span class="tok-num">1.4</span>)
+    <span class="tok-ty">Environment</span>.sky(<span class="tok-ty">Sky</span>(sunElevation: <span class="tok-num">12</span>, turbidity: <span class="tok-num">2</span>))
+    <span class="tok-ty">Object</span>(.plane(width: <span class="tok-num">20</span>, depth: <span class="tok-num">20</span>), .matte(.gray(<span class="tok-num">0.4</span>)))
+    <span class="tok-ty">Object</span>(.sphere(radius: <span class="tok-num">0.5</span>), .glass(abbe: <span class="tok-num">35</span>)).position(<span class="tok-num">0</span>, <span class="tok-num">0.5</span>, <span class="tok-num">0</span>)
+}
+
+<span class="tok-kw">let</span> renderer = <span class="tok-kw">try</span> <span class="tok-ty">Renderer</span>(settings: <span class="tok-ty">RenderSettings</span>(width: <span class="tok-num">1920</span>, height: <span class="tok-num">1080</span>))
+<span class="tok-kw">try</span> renderer.load(scene)
+<span class="tok-kw">try</span> renderer.render(samples: <span class="tok-num">512</span>)
+<span class="tok-kw">try</span> renderer.write(to: <span class="tok-ty">URL</span>(fileURLWithPath: <span class="tok-str">"out.png"</span>), denoise: <span class="tok-kw">true</span>)</code></pre>
+          </div>
+
+          <div class="code-panel">
+            <div class="code-panel-head">
+              <span>地形・雲・霞の記述</span>
+              <button class="copy-btn" type="button" data-copy="let land = Heightfield.eroded(resolution: 1024, size: 24_000, peak: 2_600) { x, z in&#10;    simd_smoothstep(1_000, 8_000, simd_length(Vec2(x, z)))&#10;}&#10;let scene = Scene {&#10;    Camera(from: Vec3(0, 250, 1_500), lookingAt: Vec3(0, 900, -6_000), focalLength: 28)&#10;    Environment.sky(Sky(sunElevation: 27, sunAzimuth: 68))&#10;    Clouds(coverage: 0.5)&#10;    Haze(visibility: 110)&#10;    Object(land.mesh(), .matte(.gray(0.3)))&#10;    Scatter(tree, at: positions.map { .planted(at: $0, turn: 0, scale: 1) })&#10;}">コピー</button>
+            </div>
+            <pre><code><span class="tok-kw">let</span> land = <span class="tok-ty">Heightfield</span>.eroded(resolution: <span class="tok-num">1024</span>, size: <span class="tok-num">24_000</span>, peak: <span class="tok-num">2_600</span>) { x, z <span class="tok-kw">in</span>
+    simd_smoothstep(<span class="tok-num">1_000</span>, <span class="tok-num">8_000</span>, simd_length(<span class="tok-ty">Vec2</span>(x, z)))
+}
+
+<span class="tok-kw">let</span> scene = <span class="tok-ty">Scene</span> {
+    <span class="tok-ty">Camera</span>(from: <span class="tok-ty">Vec3</span>(<span class="tok-num">0</span>, <span class="tok-num">250</span>, <span class="tok-num">1_500</span>), lookingAt: <span class="tok-ty">Vec3</span>(<span class="tok-num">0</span>, <span class="tok-num">900</span>, <span class="tok-num">-6_000</span>), focalLength: <span class="tok-num">28</span>)
+    <span class="tok-ty">Environment</span>.sky(<span class="tok-ty">Sky</span>(sunElevation: <span class="tok-num">27</span>, sunAzimuth: <span class="tok-num">68</span>))
+    <span class="tok-ty">Clouds</span>(coverage: <span class="tok-num">0.5</span>)
+    <span class="tok-ty">Haze</span>(visibility: <span class="tok-num">110</span>)
+    <span class="tok-ty">Object</span>(land.mesh(), .matte(.gray(<span class="tok-num">0.3</span>)))
+    <span class="tok-ty">Scatter</span>(tree, at: positions.map { .planted(at: $0, turn: <span class="tok-num">0</span>, scale: <span class="tok-num">1</span>) })
+}</code></pre>
+          </div>
+        </div>
+
+        <dl class="viewer-keys" aria-label="ビューアの操作一覧">
+          <div class="viewer-key"><dt>ドラッグ</dt><dd>視点を回す</dd></div>
+          <div class="viewer-key"><dt>Shift + ドラッグ</dt><dd>平行移動</dd></div>
+          <div class="viewer-key"><dt>スクロール</dt><dd>前後に移動</dd></div>
+          <div class="viewer-key"><dt>クリック</dt><dd>その位置にピントを合わせる</dd></div>
+          <div class="viewer-key"><dt>ファイルをドロップ</dt><dd>glTF・OBJ・USDZ 等を開く</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- 04 / Spec -->
+    <section id="inside" class="section" aria-labelledby="inside-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="section-index">04 / Specification</span>
+          <div>
+            <h2 id="inside-heading" class="section-title">主な機能</h2>
+            <p class="section-intro">
+              Metal の Function Constants により、シーンで使わない分岐（ガラス、霧、表面下散乱、プロシージャル模様、透過カットアウト）はコンパイル時に取り除かれます。
+            </p>
+          </div>
+        </div>
+
+        <div class="spec-list">
+          <div class="spec-row">
+            <h3 class="spec-label"><span class="idx">01</span>光輸送</h3>
+            <p class="spec-body">ヒーロー波長スペクトラル・パストレーシング、MIS 付き直接光サンプリング（NEE）、Owen スクランブル Sobol&prime; 列、優先度付きネスト誘電体、媒質内の吸収・散乱、体積フォグ、ランダムウォーク表面下散乱（SSS）。</p>
+          </div>
+          <div class="spec-row">
+            <h3 class="spec-label"><span class="idx">02</span>マテリアル</h3>
+            <p class="spec-body">多重散乱補正付き異方性 GGX、金・銀・銅・アルミの実測光学定数、アッベ数による分散、薄膜干渉、クリアコート、シーン（ベルベット光沢）、エネルギー保存 Oren–Nayar（EON）、大理石・木目・コンクリート・タイルのプロシージャル模様。</p>
+          </div>
+          <div class="spec-row">
+            <h3 class="spec-label"><span class="idx">03</span>屋外と自然</h3>
+            <p class="spec-body">地表に影を落とす体積積雲・巻雲、山の影まで含むスペクトラル空気遠近法、河川浸食シミュレーション地形、傾斜・標高に応じた岩・草原・雪、光を透かす葉、川底まで透ける水、数百億三角形規模の草花・樹木インスタンス化。</p>
+          </div>
+          <div class="spec-row">
+            <h3 class="spec-label"><span class="idx">04</span>光源と空</h3>
+            <p class="spec-body">メッシュ光源、エイリアステーブルによる HDRI 重点サンプリング、レイリー散乱・ミー散乱・オゾン吸収・多重散乱を含む物理スペクトラル空。</p>
+          </div>
+          <div class="spec-row">
+            <h3 class="spec-label"><span class="idx">05</span>カメラと現像</h3>
+            <p class="spec-body">多角形絞り羽根・口径食・アナモルフィックボケを持つ薄肉レンズ、測光自動露出、AgX / ACES / Khronos Neutral トーンマップ、グレア、周辺減光、フィルム粒状、ホワイトバランス、Rousselle らのデュアルバッファ結合非局所平均デノイザ。</p>
+          </div>
+          <div class="spec-row">
+            <h3 class="spec-label"><span class="idx">06</span>入出力形式</h3>
+            <p class="spec-body">読み込み：PBR 拡張付き glTF / GLB、OBJ、USD(Z)、PLY、STL、HDR、EXR。書き出し：PNG（8/16 bit）、JPEG、TIFF、EXR。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 / Verification & Benchmark -->
+    <section id="verification" class="section" aria-labelledby="verification-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="section-index">05 / Calibration &amp; Throughput</span>
+          <div>
+            <h2 id="verification-heading" class="section-title">物理テストと M1 ベンチマーク</h2>
+            <p class="section-intro">
+              テストスイートは保存画像との比較ではなく、解析解やホワイトファーネス（白色炉）テストなど物理的な正解と直接照合します（<code>scripts/test.sh</code>）。
+            </p>
+          </div>
+        </div>
+
+        <div class="ledger-grid">
+          <div>
+            <h3 class="ledger-heading">物理検証テスト</h3>
+            <p class="ledger-sub">エネルギー保存と光学法則への一致を確認します。</p>
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th scope="col">テスト項目</th>
+                  <th scope="col">期待される物理値</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>ランバート床の上の正方形光源</td><td class="mono">数値積分と誤差 2% 以内</td></tr>
+                <tr><td>白色炉内の白金属・プラスチック・散乱球</td><td class="mono">背景に溶け込む（誤差 3–4% 以内）</td></tr>
+                <tr><td>白色炉内の透明ガラス・分散ガラス</td><td class="mono">背景に溶け込む（誤差 1% / 3% 以内）</td></tr>
+                <tr><td>吸収媒質の球を透過する光</td><td class="mono">ランベルト・ベールの法則</td></tr>
+                <tr><td>レンズを通過する放射輝度</td><td class="mono">(1 − 0.04)&sup2; + 内部多重反射</td></tr>
+                <tr><td>透明な水の下の白い川底</td><td class="mono">背景に溶け込む（誤差 3% 以内）</td></tr>
+                <tr><td>視程限界を超えた黒い地形</td><td class="mono">地平線の色と誤差 5% 以内</td></tr>
+                <tr><td>RGB → スペクトル → RGB 往復</td><td class="mono">恒等変換（光源 0.012 / 表面 0.02 以内）</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div>
+            <h3 class="ledger-heading">Apple M1 ベンチマーク</h3>
+            <p class="ledger-sub"><code>kagero bench</code> · 8 GPU コア · 1280×720 · フル深度。</p>
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th scope="col">シーン</th>
+                  <th scope="col" class="num">spp/s</th>
+                  <th scope="col" class="num">百万パス/秒</th>
+                  <th scope="col" class="bench-bar-cell"><span class="sr-only">相対速度</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="scene-col">clouds</td>
+                  <td class="num">27.2</td>
+                  <td class="num">25.1</td>
+                  <td class="bench-bar-cell"><div class="bench-track"><div class="bench-fill" style="width:100%"></div></div></td>
+                </tr>
+                <tr>
+                  <td class="scene-col">ocean</td>
+                  <td class="num">19.2</td>
+                  <td class="num">17.7</td>
+                  <td class="bench-bar-cell"><div class="bench-track"><div class="bench-fill" style="width:70.5%"></div></div></td>
+                </tr>
+                <tr>
+                  <td class="scene-col">cornell</td>
+                  <td class="num">7.9</td>
+                  <td class="num">7.3</td>
+                  <td class="bench-bar-cell"><div class="bench-track"><div class="bench-fill" style="width:29.1%"></div></div></td>
+                </tr>
+                <tr>
+                  <td class="scene-col">diamonds</td>
+                  <td class="num">4.5</td>
+                  <td class="num">4.2</td>
+                  <td class="bench-bar-cell"><div class="bench-track"><div class="bench-fill" style="width:16.7%"></div></div></td>
+                </tr>
+                <tr>
+                  <td class="scene-col">whisky</td>
+                  <td class="num">3.7</td>
+                  <td class="num">3.4</td>
+                  <td class="bench-bar-cell"><div class="bench-track"><div class="bench-fill" style="width:13.5%"></div></div></td>
+                </tr>
+                <tr>
+                  <td class="scene-col">materials</td>
+                  <td class="num">2.3</td>
+                  <td class="num">2.1</td>
+                  <td class="bench-bar-cell"><div class="bench-track"><div class="bench-fill" style="width:8.4%"></div></div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 / Limits -->
+    <section id="limits" class="section" aria-labelledby="limits-heading">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="section-index">06 / Known Limits</span>
+          <div>
+            <h2 id="limits-heading" class="section-title">既知の制限</h2>
+            <p class="section-intro">
+              現在の実装における近似と未対応項目です。
+            </p>
+          </div>
+        </div>
+
+        <ul class="limits-list">
+          <li>小さく強い光源がガラスを通るコースティクスは収束が遅く、双方向パストレーシングやフォトン法は未実装です。</li>
+          <li>粗いガラスは高粗度で数%のエネルギー損失があり、有色金属上の薄膜は近似です。</li>
+          <li><code>clearShadows</code> 付きの水面は光を直線的に通し、波面の曲率から集光模様を近似します。</li>
+          <li>雲の高次散乱は Wrenninge のオクターブ近似を用い、鋭い鏡面以外の反射は固定解像度の環境マップを参照します。</li>
+          <li>密集した森林シーンは負荷が高く、Apple M1 では室内シーンの数百万パス/秒に対し 10〜30 万パス/秒程度になります。</li>
+          <li>真鍮の光学定数は近似値です。既定の間接光クランプはファイアフライを抑える代わりにわずかなエネルギーを削ります（<code>--clamp 0</code> で無効化）。</li>
+          <li>glTF のスキニング、モーフターゲット、スパースアクセサ、Draco 圧縮、およびモーションブラーは未対応です。</li>
+          <li>GPU 物理テストには実機の Apple Silicon が必要です。</li>
+        </ul>
+
+        <p class="credits-block">
+          <strong>参考文献・素材：</strong>Jakob &amp; Hanika、Wilkie et al.、Burley、Dupuy &amp; Benyoub、Turquin、Portsmouth / Kutz / Hill、Chiang et al.、Hillaire、Wrenninge et al.、Schneider、Braun &amp; Willett、Rousselle et al.、Troy Sobotka（AgX）らの論文・研究に基づいています。スキャンモデル・テクスチャ・HDRI は <a href="https://polyhaven.com" rel="noopener">Poly Haven</a> の CC0 素材です。MIT ライセンス。
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p class="mono">Kagero 陽炎 · MIT License · Swift &amp; Metal on Apple Silicon</p>
+      <div class="footer-links">
+        <a href="https://github.com/karamage/kagero" rel="noopener">GitHub</a>
+        <a href="../architecture/">Architecture (EN)</a>
+        <a href="../" lang="en" hreflang="en">English</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../sitemap.xml">sitemap.xml</a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog id="plate-dialog" class="plate-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-inner">
+      <div class="dialog-topbar">
+        <div>
+          <strong id="dialog-title" class="plate-code">PLATE</strong>
+          <span id="dialog-spec" style="margin-left:0.75rem;color:var(--ink-muted)"></span>
+        </div>
+        <div class="dialog-controls">
+          <button id="dialog-prev" class="dialog-btn" type="button" aria-label="前の画像">&larr; 前へ</button>
+          <button id="dialog-next" class="dialog-btn" type="button" aria-label="次の画像">次へ &rarr;</button>
+          <button id="dialog-close" class="dialog-btn" type="button" aria-label="閉じる">Esc</button>
+        </div>
+      </div>
+      <div class="dialog-stage">
+        <img id="dialog-img" src="../images/river.jpg" width="1440" height="900" alt="">
+      </div>
+      <div class="dialog-foot">
+        <p id="dialog-desc" class="dialog-desc"></p>
+        <div class="dialog-cmd">
+          <code id="dialog-cmd-text"></code>
+          <button id="dialog-copy-btn" class="copy-btn" type="button">コピー</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="../app.js" defer></script>
+</body>
+</html>

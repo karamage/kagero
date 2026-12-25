@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://karamage.github.io/kagero/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://karamage.github.io/kagero/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://karamage.github.io/kagero/ja/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://karamage.github.io/kagero/"/>
+    <image:image>
+      <image:loc>https://karamage.github.io/kagero/images/river.jpg</image:loc>
+      <image:title>Mountain stream in morning light — Kagero spectral path tracer</image:title>
+      <image:caption>Clear water, mossy rocks and ferns path-traced on Apple Silicon with Swift and Metal</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://karamage.github.io/kagero/images/alps.jpg</image:loc>
+      <image:title>Alps — Eroded mountain peaks, lake and 65,000 instanced trees</image:title>
+      <image:caption>Heightfield erosion, volumetric cumulus clouds, aerial perspective and instanced forest</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://karamage.github.io/kagero/images/whisky.jpg</image:loc>
+      <image:title>Whisky — Cut glass, ice and nested dielectrics</image:title>
+      <image:caption>Procedural scene with nested dielectric media priorities and Beer-Lambert absorption</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://karamage.github.io/kagero/images/diamonds.jpg</image:loc>
+      <image:title>Diamonds — Brilliant-cut spectral dispersion</image:title>
+      <image:caption>Hero-wavelength spectral dispersion with real diamond Abbe number (55.3) and IOR 2.4175</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://karamage.github.io/kagero/images/ocean.jpg</image:loc>
+      <image:title>Ocean — Open sea at sunset with spectral sky</image:title>
+      <image:caption>2.6 million triangle procedural ocean wave mesh illuminated by a physical spectral atmosphere</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://karamage.github.io/kagero/images/clouds.jpg</image:loc>
+      <image:title>Clouds — Volumetric fair-weather cumulus</image:title>
+      <image:caption>Volumetric cumulus cloud scattering and ground shadows rendered entirely from Swift code</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://karamage.github.io/kagero/images/meadow.jpg</image:loc>
+      <image:title>Meadow — Poppies and daisies against the evening sun</image:title>
+      <image:caption>Backlit translucent petals, curved grass blades and shallow depth of field at 62mm f/3.2</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://karamage.github.io/kagero/images/villa.jpg</image:loc>
+      <image:title>Villa — Concrete and glass house at dusk with pool</image:title>
+      <image:caption>Architectural rendering with warm blackbody interiors, clear pool water and twilight sky</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://karamage.github.io/kagero/images/cloister.jpg</image:loc>
+      <image:title>Cloister — Sunlight through a vaulted stone arcade</image:title>
+      <image:caption>Global illumination and indirect bounce light through a vaulted limestone cloister</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://karamage.github.io/kagero/images/still-life.jpg</image:loc>
+      <image:title>Still life — Fruit, brass and wine in window light</image:title>
+      <image:caption>Dutch-master inspired lighting with measured metal reflectance and wine glass refraction</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://karamage.github.io/kagero/images/chess.jpg</image:loc>
+      <image:title>Chess — Macro lens in evening light</image:title>
+      <image:caption>46mm f/4 macro depth of field with nine-blade aperture and cat's-eye bokeh</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://karamage.github.io/kagero/images/bust.jpg</image:loc>
+      <image:title>Bust — Marble bust with subsurface scattering</image:title>
+      <image:caption>Random-walk subsurface scattering in marble illuminated by dual blackbody area lights</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://karamage.github.io/kagero/images/interior.jpg</image:loc>
+      <image:title>Interior — Morning sun through a dusty room</image:title>
+      <image:caption>Volumetric indoor fog, herringbone parquet floor and natural spectral daylight</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://karamage.github.io/kagero/ja/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://karamage.github.io/kagero/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://karamage.github.io/kagero/ja/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://karamage.github.io/kagero/"/>
+  </url>
+  <url>
+    <loc>https://karamage.github.io/kagero/architecture/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+</urlset>

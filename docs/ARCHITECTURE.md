@@ -1,5 +1,7 @@
 # How Kagero works
 
+[Web version](https://karamage.github.io/kagero/architecture/) · [Gallery](https://karamage.github.io/kagero/) · [README](../README.md) · [日本語](../README.ja.md)
+
 ## From scene to pixels
 
 1. `Scene` is a plain Swift description: meshes, materials, a camera, an environment.

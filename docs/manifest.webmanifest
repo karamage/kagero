@@ -1,0 +1,16 @@
+{
+  "name": "Kagero 陽炎 — Spectral Path Tracer for Apple GPUs",
+  "short_name": "Kagero",
+  "description": "A zero-dependency spectral path tracer for Apple Silicon GPUs, written in Swift and Metal.",
+  "start_url": "/kagero/",
+  "display": "standalone",
+  "background_color": "#0B0B0C",
+  "theme_color": "#0B0B0C",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

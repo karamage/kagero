@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Kagero spectral prism mark">
+  <rect width="64" height="64" rx="10" fill="#0B0B0C"/>
+  <rect x="2" y="2" width="60" height="60" rx="8" fill="none" stroke="#26262B" stroke-width="1.5"/>
+  <!-- Calibrated prism outline -->
+  <polygon points="32,12 50,45 14,45" fill="none" stroke="#ECEAE4" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Incident white ray -->
+  <line x1="7" y1="35" x2="23" y2="29" stroke="#ECEAE4" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Dispersed hero wavelengths (450nm, 540nm, 610nm, 680nm) -->
+  <line x1="40" y1="28" x2="57" y2="24" stroke="#E0644F" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="41" y1="30.5" x2="57" y2="29" stroke="#E6B450" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="42" y1="33" x2="57" y2="34.5" stroke="#5FB886" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="43" y1="35.5" x2="57" y2="40" stroke="#5D8CE6" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- Hairline spectrum tick along base -->
+  <line x1="14" y1="52" x2="50" y2="52" stroke="#D6A254" stroke-width="1.2" opacity="0.75"/>
+</svg>

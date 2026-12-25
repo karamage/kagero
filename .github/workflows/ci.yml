@@ -1,0 +1,16 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: swift build -c release
+      # Hosted runners expose a virtual GPU that may lack ray tracing, so only the CPU tests are
+      # guaranteed to run there. Run scripts/test.sh on a real Mac before merging shader changes.
+      - run: scripts/test.sh --filter UnitTests

@@ -411,7 +411,9 @@ final class GPUScene {
         weather.cloudDomain = Vec4(36000, c.offset.x, c.offset.y, simd_clamp(c.erosion, 0, 0.95))
         weather.cirrus = Vec4(c.cirrus, 9000, 0, 0)
         weather.cloudSun = Vec4(irradiance, 0); weather.cloudSky = Vec4(sky, 0)
-        weather.cloudGround = Vec4(groundAlbedo * (irradiance * max(s.direction.y, 0) * (1 - 0.6 * c.coverage) / .pi + sky), 0)
+        let sunlit: Float = max(s.direction.y, 0) * (1 - 0.6 * c.coverage) / .pi
+        let ground: RGB = irradiance * sunlit + sky
+        weather.cloudGround = Vec4(groundAlbedo * ground, 0)
         weather.camPos = Vec4(observer, 0)
 
         let map = try texture(.rg16Float, 1024, 1024), noise = try texture(.rgba8Unorm, 128, 128, 128), light = try texture(.rg16Float, 288, 48, 288)

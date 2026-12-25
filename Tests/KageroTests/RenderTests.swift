@@ -171,7 +171,14 @@ import simd
         try r.render(samples: 2048); let reference = try r.linearImage()
         try r.reset(); try r.render(samples: 16)
         let noisy = try r.linearImage(), clean = try r.linearImage(denoise: true)
-        func error(_ a: FloatImage) -> Float { zip(a.pixels, reference.pixels).reduce(0) { $0 + simd_length_squared($1.0 / ($1.0 + 1) - $1.1 / ($1.1 + 1)) } }
+        func error(_ a: FloatImage) -> Float {
+            var sum: Float = 0
+            for (p, q) in zip(a.pixels, reference.pixels) {
+                let x: Vec4 = p / (p + 1), y: Vec4 = q / (q + 1)
+                sum += simd_length_squared(x - y)
+            }
+            return sum
+        }
         func mean(_ a: FloatImage) -> Float { a.pixels.reduce(0) { $0 + $1.y } / Float(a.pixels.count) }
         #expect(error(clean) < error(noisy) * 0.5, "\(error(clean)) vs \(error(noisy))")
         #expect(abs(mean(clean) / mean(reference) - 1) < 0.03)

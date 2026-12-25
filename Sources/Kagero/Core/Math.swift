@@ -69,7 +69,9 @@ public enum Noise {
         return Float(h) * 2.3283064e-10 * 2 - 1
     }
     public static func value(_ p: Vec3) -> Float {
-        let f = p.rounded(.down), t = p - f, u = t * t * t * (t * (t * 6 - 15) + 10)
+        let f = p.rounded(.down), t: Vec3 = p - f
+        let slope: Vec3 = t * 6 - 15, poly: Vec3 = t * slope + 10
+        let u: Vec3 = t * t * t * poly
         let x = Int32(f.x), y = Int32(f.y), z = Int32(f.z)
         func lerp(_ a: Float, _ b: Float, _ t: Float) -> Float { a + (b - a) * t }
         func plane(_ z: Int32) -> Float {

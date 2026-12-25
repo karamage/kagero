@@ -165,7 +165,8 @@ public extension Mesh {
         let f = simd_normalize(Vec2(direction.x, direction.z)), side = Vec2(-f.y, f.x), half = tanf(fieldOfView * .pi / 360)
         return grid(columns, rows, height) { u, v in
             let d = near * powf(far / near, 1 - v)
-            return Vec2(eye.x, eye.z) + f * d + side * ((u * 2 - 1) * half * (d + near * 2))
+            let across: Float = (u * 2 - 1) * half * (d + near * 2)
+            return Vec2(eye.x, eye.z) + f * d + side * across
         }
     }
 

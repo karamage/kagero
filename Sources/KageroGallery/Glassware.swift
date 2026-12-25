@@ -46,7 +46,8 @@ enum Glassware {
         let p = box.positions.map { q -> Vec3 in
             let n = simd_normalize(q), m = simd_abs(n), s = powf(powf(m.x, 7) + powf(m.y, 7) + powf(m.z, 7), 1 / 7)
             let r = size * 0.5 / s
-            return n * r * (1 + 0.035 * Noise.fbm(n * 2.2 + seed, octaves: 3) + 0.006 * Noise.fbm(n * 9 + seed, octaves: 2))
+            let dents: Float = 0.035 * Noise.fbm(n * 2.2 + seed, octaves: 3), grain: Float = 0.006 * Noise.fbm(n * 9 + seed, octaves: 2)
+            return n * (r * (1 + dents + grain))
         }
         return Mesh(positions: p, uvs: box.uvs, indices: box.indices).weldingNormals(tolerance: 1e-4)
     }

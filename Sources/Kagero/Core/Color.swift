@@ -19,8 +19,9 @@ public extension SIMD3 where Scalar == Float {
     static func blackbody(_ kelvin: Float) -> RGB {
         var xyz = SIMD3<Double>(repeating: 0)
         for l in stride(from: 360.0, through: 830.0, by: 5) {
-            let um = l * 1e-3
-            xyz += SpectralData.observer(l) / (pow(um, 5) * (exp(14388 / (um * Double(kelvin))) - 1))
+            let um: Double = l * 1e-3, exponent: Double = 14388 / (um * Double(kelvin))
+            let planck: Double = 1 / (pow(um, 5) * (exp(exponent) - 1))
+            xyz += SpectralData.observer(l) * planck
         }
         let rgb = SpectralData.xyzToRGB * (xyz / xyz.y)
         return simd_max(RGB(Float(rgb.x), Float(rgb.y), Float(rgb.z)), RGB(repeating: 0))
